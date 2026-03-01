@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MealMate App</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-utensils"></i> MealMate App</h1>
+            <nav>
+                <button class="nav-btn active" onclick="showSection('menu', this)">Menu</button>
+                <button class="nav-btn" onclick="showSection('cart', this)">Cart <span id="cart-count" class="badge">0</span></button>
+                <button class="nav-btn" onclick="checkAuthBeforeManage(this)">Manage Menu</button>
+                <button class="nav-btn" onclick="showSection('reports', this)">Sales Report</button>
+            </nav>
+        </header>
+
+        <!-- Menu Section -->
+        <section id="menu-section" class="section active">
+            <h2>Menu</h2>
+            <div class="menu-grid" id="menu-grid">
+                <!-- Menu items will be dynamically loaded here -->
+            </div>
+        </section>
+
+        <!-- Cart Section -->
+        <section id="cart-section" class="section">
+            <h2>Cart</h2>
+            <div class="cart-container">
+                <div class="cart-items" id="cart-items">
+                    <p class="empty-cart">Your cart is empty</p>
+                </div>
+                <div class="cart-summary">
+                    <div class="summary-row">
+                        <span>Subtotal:</span>
+                        <span id="subtotal">₹0.00</span>
+                    </div>
+                    <div class="summary-row">
+                        <span>Tax (5%):</span>
+                        <span id="tax">₹0.00</span>
+                    </div>
+                    <div class="summary-row total">
+                        <span>Total:</span>
+                        <span id="total">₹0.00</span>
+                    </div>
+                    <div class="cart-actions">
+                        <button class="btn btn-secondary" onclick="clearCart()">
+                            <i class="fas fa-trash"></i> Clear Cart
+                        </button>
+                        <button class="btn btn-primary" onclick="generateQR()">
+                            <i class="fas fa-qrcode"></i> Pay Now
+                        </button>
+                        <button class="btn btn-success" onclick="printBill()">
+                            <i class="fas fa-print"></i> Print Bill
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- QR Code Modal -->
+            <div id="qr-modal" class="modal">
+                <div class="modal-content">
+                    <span class="close" onclick="closeQRModal()">&times;</span>
+                    <h3>Scan to Pay</h3>
+                    <div id="qr-code"></div>
+                    <p>Total Amount: <strong id="qr-amount">₹0.00</strong></p>
+                    <button class="btn btn-success" onclick="completePayment()">Payment Complete</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Login Modal -->
+        <div id="login-modal" class="modal">
+            <div class="modal-content login-modal-content">
+                <span class="close" onclick="closeLoginModal()">&times;</span>
+                <h3><i class="fas fa-lock"></i> Manager Login</h3>
+                <form id="login-form" onsubmit="handleLogin(event)">
+                    <div class="form-group">
+                        <label for="username">Username:</label>
+                        <input type="text" id="username" required autocomplete="username">
+                    </div>
+                    <div class="form-group">
+                        <label for="password">Password:</label>
+                        <input type="password" id="password" required autocomplete="current-password">
+                    </div>
+                    <div id="login-error" class="error-message"></div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-sign-in-alt"></i> Login
+                        </button>
+                        <button type="button" class="btn btn-secondary" onclick="closeLoginModal()">Cancel</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Manage Menu Section -->
+        <section id="manage-section" class="section">
+            <div class="manage-header">
+                <h2>Manage Menu</h2>
+                <button class="btn btn-secondary" onclick="logout()">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </button>
+            </div>
+            <div class="manage-container">
+                <div class="manage-form">
+                    <h3 id="form-title">Add New Item</h3>
+                    <form id="menu-form" onsubmit="saveMenuItem(event)">
+                        <input type="hidden" id="item-id">
+                        <div class="form-group">
+                            <label for="item-name">Item Name:</label>
+                            <input type="text" id="item-name" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="item-price">Price (₹):</label>
+                            <input type="number" id="item-price" step="0.01" min="0" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="item-image">Image URL:</label>
+                            <input type="url" id="item-image" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="item-description">Description:</label>
+                            <textarea id="item-description" rows="3"></textarea>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">Save Item</button>
+                            <button type="button" class="btn btn-secondary" onclick="resetForm()">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+                <div class="manage-list">
+                    <h3>Menu Items</h3>
+                    <div id="manage-items-list">
+                        <!-- Managed items will be displayed here -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Sales Report Section -->
+        <section id="reports-section" class="section">
+            <h2>Monthly Sales Report</h2>
+            <div class="reports-container">
+                <div class="report-filters">
+                    <label for="report-month">Select Month:</label>
+                    <input type="month" id="report-month" onchange="loadSalesReport()">
+                    <button class="btn btn-primary" onclick="loadSalesReport()">
+                        <i class="fas fa-chart-line"></i> Generate Report
+                    </button>
+                </div>
+                <div class="report-summary">
+                    <div class="summary-card">
+                        <h3>Total Sales</h3>
+                        <p id="total-sales">₹0.00</p>
+                    </div>
+                    <div class="summary-card">
+                        <h3>Total Orders</h3>
+                        <p id="total-orders">0</p>
+                    </div>
+                    <div class="summary-card">
+                        <h3>Average Order</h3>
+                        <p id="avg-order">₹0.00</p>
+                    </div>
+                </div>
+                <div class="report-details">
+                    <h3>Order Details</h3>
+                    <div id="report-details">
+                        <p>No sales data for this month</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
